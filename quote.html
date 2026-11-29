@@ -52,7 +52,13 @@ button { cursor: pointer; }
 .plan input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--rose-deep); }
 .plan b { font-family: var(--display); font-size: 17px; display: block; }
 .plan ul { margin: 6px 0 0; padding-left: 1.1em; font-size: 13px; color: var(--muted); }
-.plan .p { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.plan .p { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; display: grid; justify-items: end; gap: 2px; text-align: right; }
+.plan .p s { font-weight: 400; font-size: 13px; color: var(--muted); }
+.promo-tag { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--rose-deep); color: #FFFFFF; }
+.promo-note { display: block; margin-top: 8px; font-size: 12px; color: var(--rose-deep); font-weight: 700; }
+.plan.disabled { cursor: not-allowed; background: #F1EEF3; border-style: dashed; filter: grayscale(1); opacity: .6; }
+.plan.disabled ul, .plan.disabled b, .plan.disabled .p { color: #8A8394; }
+.soon-badge { display: inline-block; margin-bottom: 6px; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: #E2DEE6; color: #4E4658; }
 
 .addons { display: grid; gap: 8px; }
 .addon { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px dashed var(--line); }
@@ -194,9 +200,11 @@ footer { border-top: 1px solid var(--line); padding-block: 24px 48px; color: var
 <script>
 // ===== 價格設定：要改價格，只要改這一區的數字 =====
 const PLANS = [
-  { id: 'onepage', name: '品牌一頁式網站', price: 12000, weeks: 2,
+  { id: 'onepage', name: '品牌一頁式網站', price: 6000, was: 12000, promo: '首批案例價',
+    promoNote: '前 3 位客戶限定，條件是同意放進喵境作品集並留下一則評價', weeks: 2,
     items: ['1 頁長版網頁，夢幻、可愛、暗黑童話三種風格擇一', '購買按鈕接到你的蝦皮、Pinkoi、私訊或免費開店方案', '免費架在 GitHub Pages，手機版優先設計'] },
-  { id: 'world', name: '世界觀品牌官網', price: 38000, weeks: 4,
+  { id: 'world', name: '世界觀品牌官網', price: 38000, weeks: 4, disabled: true,
+    soon: '即將開放：接滿 2 個一頁式案子後開放',
     items: ['像「雲朵茶會」這樣的品牌網站，最多 5 頁', '客製互動與故事，含 2 項互動小魔法', '購買按鈕串接＋免費架在 GitHub Pages'] }
 ];
 const ADDONS = [
@@ -214,16 +222,16 @@ const VALID_DAYS = 14;
 
 const $ = (id) => document.getElementById(id);
 const money = (n) => 'NT$' + Math.round(n).toLocaleString('en-US');
-const state = { plan: 'world', qty: Object.fromEntries(ADDONS.map((a) => [a.id, 0])) };
+const state = { plan: 'onepage', qty: Object.fromEntries(ADDONS.map((a) => [a.id, 0])) };
 const pad = (n) => String(n).padStart(2, '0');
 const today = new Date();
 const fmt = (d) => d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate());
 const quoteNo = 'MW-' + today.getFullYear() + pad(today.getMonth() + 1) + pad(today.getDate()) + '-' + String(Math.floor(1000 + Math.random() * 9000));
 
 $('plans').innerHTML = PLANS.map((p) => `
-  <label class="plan"><input type="radio" name="plan" value="${p.id}" ${p.id === state.plan ? 'checked' : ''}>
-    <span><b>${p.name}</b><ul>${p.items.map((i) => `<li>${i}</li>`).join('')}</ul></span>
-    <span class="p">${money(p.price)}</span></label>`).join('');
+  <label class="plan${p.disabled ? ' disabled' : ''}"${p.disabled ? ' aria-disabled="true"' : ''}><input type="radio" name="plan" value="${p.id}" ${p.id === state.plan ? 'checked' : ''} ${p.disabled ? 'disabled' : ''}>
+    <span>${p.soon ? `<span class="soon-badge">${p.soon}</span>` : ''}<b>${p.name}</b><ul>${p.items.map((i) => `<li>${i}</li>`).join('')}</ul>${p.promoNote ? `<span class="promo-note">${p.promoNote}</span>` : ''}</span>
+    <span class="p">${p.promo ? `<span class="promo-tag">${p.promo}</span>` : ''}${money(p.price)}${p.was ? `<s aria-label="原價 ${money(p.was)}">${money(p.was)}</s>` : ''}</span></label>`).join('');
 $('addons').innerHTML = ADDONS.map((a) => `
   <div class="addon">
     <div><div class="name">${a.name}　<span style="font-weight:400; font-variant-numeric: tabular-nums">${money(a.price)}／${a.unit}</span></div><div class="desc">${a.desc}</div></div>
@@ -232,7 +240,11 @@ $('addons').innerHTML = ADDONS.map((a) => `
 
 function lines() {
   const p = PLANS.find((x) => x.id === state.plan);
-  const out = [{ name: p.name, sub: p.items.join('、'), amount: p.price }];
+  const out = [{
+    name: p.promo ? `${p.name}（${p.promo}）` : p.name,
+    sub: p.was ? `原價 ${money(p.was)}，${p.promoNote}` : p.items.join('、'),
+    amount: p.price
+  }];
   ADDONS.forEach((a) => { const n = state.qty[a.id]; if (n) out.push({ name: `${a.name} × ${n} ${a.unit}`, sub: `${money(a.price)}／${a.unit}`, amount: a.price * n }); });
   return { p, out };
 }
