@@ -211,7 +211,6 @@ const ADDONS = [
   { id: 'page', name: '額外頁面', desc: '例如關於我們、常見問題', price: 3000, unit: '頁', max: 10 },
   { id: 'magic', name: '互動小魔法', desc: '功能展示頁任選一項', price: 1500, unit: '項', max: 15 },
   { id: 'upload', name: '商品代上架', desc: '超過方案內的數量', price: 100, unit: '樣', max: 200, step: 10 },
-  { id: 'art', name: '主視覺插畫／橫幅', desc: '依品牌世界觀繪製', price: 4000, unit: '張', max: 5 },
   { id: 'copy', name: '文案撰寫', desc: '商品故事、品牌介紹', price: 1500, unit: '頁', max: 10 },
   { id: 'revise', name: '額外修改', desc: '超過 3 次之後', price: 1500, unit: '次', max: 10 },
   { id: 'care', name: '上線後維護', desc: '每月小調整、更新活動橫幅', price: 800, unit: '個月', max: 12 }
@@ -254,7 +253,7 @@ function calc() {
   const rush = $('rush').checked ? Math.round(sub * RUSH_RATE) : 0;
   const total = sub + rush;
   const deposit = Math.round(total / 2);
-  const extraWeeks = Math.ceil((state.qty.page + state.qty.art) / 3);
+  const extraWeeks = Math.ceil(state.qty.page / 3);
   let weeks = p.weeks + extraWeeks;
   if ($('rush').checked) weeks = Math.max(1, Math.round(weeks * 2 / 3));
   return { p, out, sub, rush, total, deposit, balance: total - deposit, weeks };
