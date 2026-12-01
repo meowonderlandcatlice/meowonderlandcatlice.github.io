@@ -143,6 +143,25 @@ header .wrap { display: flex; align-items: center; justify-content: space-betwee
 .dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: width .3s ease, background .3s ease; }
 .dots span.on { width: 22px; border-radius: 4px; background: var(--rose-deep); }
 .swipe-hint { text-align: center; font-size: 12px; color: var(--muted); margin: 0; }
+/* Phone: the book fills exactly one screen, page turns never need scrolling, nav stays at the bottom */
+@media (max-width: 819px) {
+  .stage-area { padding-block: 8px 0; }
+  .book.fit { height: var(--book-h, auto); }
+  .book.fit .page { display: flex; flex-direction: column; height: 100%; }
+  .book.fit .popstage { flex: 0 0 46%; min-height: 0; padding: 12px 12px 26px; }
+  .book.fit .page.compact .popstage { flex-basis: 30%; }
+  .book.fit .story { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; gap: 8px; padding: 14px 18px 16px; }
+  .book.fit .story h2 { font-size: 24px; }
+  .book.fit .cover .story h2 { font-size: 34px; }
+  .book.fit .story p { font-size: 15px; }
+  .book.fit .item { width: min(30%, 120px); }
+  .book.fit .item.solo { width: min(40%, 170px); }
+  .book.fit .toc button { min-height: 44px; padding-block: 4px; }
+  .book.fit .ending-box { padding: 14px; gap: 8px; }
+  .booknav { position: sticky; bottom: 0; z-index: 4; background: var(--bg); padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .swipe-hint { display: none; }
+}
+@media (max-width: 819px) and (max-height: 720px) { .book.fit .page.compact .story .dropcap { display: none; } }
 
 /* ending page */
 .ending-box { display: grid; gap: 12px; background: var(--surface); border-radius: 16px; padding: 18px; width: 100%; max-width: 380px; align-self: center; }
@@ -495,7 +514,7 @@ const PAGES = [
     stage: deco(CLOUD(110, '#7C5A92'), 'left:6%; top:16%', .2) + deco(CLOUD(80, '#7C5A92'), 'right:8%; top:8%', .3) +
       deco(STAR(18, '#E8C97A'), 'left:30%; top:10%', .5) + deco(STAR(12, '#E8C97A'), 'right:30%; top:30%', .6) +
       `<div class="pop teapot-pop" style="--d:.4s">${TEAPOT}</div>`, bg: 'transparent' },
-  { label: '目錄', story: `
+  { label: '目錄', compact: true, story: `
       <p class="chapter">CONTENTS ・ 目錄</p>
       <h2>很久很久以前，<br>雲朵上有一張長桌</h2>
       <p class="dropcap">每到午後三點，貓麗絲就會把甜點和香氛一樣一樣擺上桌。想先去哪一章？</p>
@@ -550,7 +569,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
 
 function renderBook() {
   $('book').innerHTML = PAGES.map((pg, i) => `
-    <section class="page ${pg.cls || ''}" data-page="${i}" aria-label="${pg.label}" aria-hidden="true">
+    <section class="page ${pg.cls || ''} ${pg.compact ? 'compact' : ''}" data-page="${i}" aria-label="${pg.label}" aria-hidden="true">
       <div class="story">${pg.story}</div>
       <div class="popstage ${pg.night ? 'night' : ''}" style="background:${pg.bg}">${pg.stage}</div>
     </section>`).join('');
@@ -573,8 +592,28 @@ function showPage(n, dir) {
   $('next').disabled = page === PAGES.length - 1;
   [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i === page));
   $('pageLive').textContent = PAGES[page].label;
+  const st = to.querySelector('.story'); if (st) st.scrollTop = 0;
+  if (dir !== 0) alignBook();
 }
 const go = (n) => { if (n >= 0 && n < PAGES.length && n !== page) showPage(n, n > page ? 1 : -1); };
+// Phone layout: size the book to one screen and keep it aligned under the sticky header
+const phoneMQ = window.matchMedia('(max-width: 819px)');
+function fitBook() {
+  const book = $('book');
+  if (!phoneMQ.matches) { book.classList.remove('fit'); book.style.removeProperty('--book-h'); return; }
+  book.classList.add('fit');
+  const ribbon = document.querySelector('.ribbon').offsetHeight;
+  const head = document.querySelector('header').offsetHeight;
+  const nav = document.querySelector('.booknav').offsetHeight;
+  book.style.setProperty('--book-h', Math.max(360, window.innerHeight - ribbon - head - nav - 16) + 'px');
+}
+function alignBook() {
+  if (!phoneMQ.matches || mode !== 'book') return;
+  const head = document.querySelector('header').offsetHeight;
+  const y = $('bookView').getBoundingClientRect().top + window.scrollY - head;
+  if (Math.abs(window.scrollY - y) > 4) window.scrollTo({ top: Math.max(0, y), behavior: reduceMotion ? 'auto' : 'smooth' });
+}
+window.addEventListener('resize', fitBook);
 
 function setMode(m) {
   mode = m;
@@ -583,6 +622,7 @@ function setMode(m) {
   $('modeBook').setAttribute('aria-pressed', String(m === 'book'));
   $('modeList').setAttribute('aria-pressed', String(m === 'list'));
   window.scrollTo({ top: 0 });
+  if (m === 'book') fitBook();
 }
 
 function renderGrid() {
@@ -752,6 +792,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 renderBook();
+fitBook();
 renderGrid();
 renderCart();
 </script>
