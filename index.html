@@ -78,7 +78,7 @@ header .wrap { display: flex; align-items: center; justify-content: space-betwee
 
 /* ===== The book ===== */
 .stage-area { padding-block: 24px 16px; }
-.book { display: grid; perspective: 2200px; }
+.book { display: grid; perspective: 2200px; touch-action: pan-y; }
 .page { grid-area: 1 / 1; visibility: hidden; background: var(--paper); border-radius: 6px 18px 18px 6px; box-shadow: 0 2px 0 var(--paper-edge), 0 4px 0 var(--paper-edge), 0 6px 0 var(--paper-edge), 0 26px 50px -24px rgba(58, 40, 70, .55); display: grid; grid-template-columns: 1fr; overflow: hidden; transform-origin: left center; backface-visibility: hidden; }
 .page.active { visibility: visible; z-index: 2; }
 .page.leaving-fwd { visibility: visible; z-index: 3; animation: turnOut .7s cubic-bezier(.4,.1,.3,1) forwards; }
@@ -109,7 +109,7 @@ header .wrap { display: flex; align-items: center; justify-content: space-betwee
 .item { border: 0; background: none; padding: 0; display: grid; justify-items: center; gap: 6px; width: min(30%, 170px); min-height: 44px; }
 .item .tab { width: 100%; aspect-ratio: 1 / 1; border-radius: 18px 18px 6px 6px; display: grid; place-items: center; box-shadow: 0 10px 0 -4px var(--paper-edge); transition: transform .25s ease, box-shadow .25s ease; }
 .item .tab svg { width: 86%; height: 86%; }
-.item span { font-size: 13px; font-weight: 700; line-height: 1.3; text-align: center; }
+.item span { font-size: 13px; font-weight: 700; line-height: 1.3; text-align: center; min-height: 54px; align-self: start; }
 .item small { font-size: 12px; color: var(--muted); font-weight: 400; display: block; }
 @media (hover: hover) { .item:hover .tab { transform: translateY(-8px); box-shadow: 0 16px 0 -4px var(--paper-edge), 0 0 0 3px var(--rose); } }
 .item.solo { width: min(52%, 240px); }
@@ -156,6 +156,9 @@ header .wrap { display: flex; align-items: center; justify-content: space-betwee
   .book.fit .story p { font-size: 15px; }
   .book.fit .item { width: min(30%, 120px); }
   .book.fit .item.solo { width: min(40%, 170px); }
+  .book.fit .page.compact .item.solo { width: auto; height: 100%; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .book.fit .page.compact .item.solo .tab { width: auto; height: 100%; max-height: 120px; }
+  .book.fit .page.compact .item.solo span { display: none; }
   .book.fit .toc button { min-height: 44px; padding-block: 4px; }
   .book.fit .ending-box { padding: 14px; gap: 8px; }
   .booknav { position: sticky; bottom: 0; z-index: 4; background: var(--bg); padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
@@ -340,7 +343,7 @@ footer { color: var(--muted); font-size: 13px; padding-block: 24px 40px; border-
   </section>
 </main>
 
-<footer><div class="wrap"><a href="features.html" style="color:inherit">功能展示</a> ・ <a href="services.html" style="color:inherit">服務與開店方式</a> ・ <a href="quote.html" style="color:inherit">報價</a><br>示範商店由 喵境 MEOWONDERLAND 設計製作 ・ IG @meowonderlandcatlice ・ 聯絡信箱 <span class="mail">azs5350336@gmail.com</span></div></footer>
+<footer><div class="wrap"><a href="features.html" style="color:inherit">功能展示</a> ・ <a href="services.html" style="color:inherit">服務與開店方式</a> ・ <a href="quote.html" style="color:inherit">報價</a><br>示範商店由 喵境 MEOWONDERLAND 設計製作 ・ IG @meowonderlandcatlice ・ 聯絡信箱 <span class="mail">azs5350336@gmail.com</span><br><small>網站版本：2026/12/02</small></div></footer>
 
 <div class="scrim" id="scrim" hidden></div>
 
@@ -605,7 +608,8 @@ function fitBook() {
   const ribbon = document.querySelector('.ribbon').offsetHeight;
   const head = document.querySelector('header').offsetHeight;
   const nav = document.querySelector('.booknav').offsetHeight;
-  book.style.setProperty('--book-h', Math.max(360, window.innerHeight - ribbon - head - nav - 16) + 'px');
+  const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  book.style.setProperty('--book-h', Math.max(360, Math.floor(vh) - ribbon - head - nav - 16) + 'px');
 }
 function alignBook() {
   if (!phoneMQ.matches || mode !== 'book') return;
@@ -614,6 +618,8 @@ function alignBook() {
   if (Math.abs(window.scrollY - y) > 4) window.scrollTo({ top: Math.max(0, y), behavior: reduceMotion ? 'auto' : 'smooth' });
 }
 window.addEventListener('resize', fitBook);
+window.addEventListener('orientationchange', () => setTimeout(fitBook, 300));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fitBook);
 
 function setMode(m) {
   mode = m;
@@ -760,13 +766,18 @@ $('prev').addEventListener('click', () => go(page - 1));
 $('next').addEventListener('click', () => go(page + 1));
 $('modeBook').addEventListener('click', () => setMode('book'));
 $('modeList').addEventListener('click', () => setMode('list'));
+// Swipe to turn pages: touch events for phones, mouse drag for desktop
 let sx = null, sy = null;
-$('book').addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; });
-$('book').addEventListener('pointerup', (e) => {
+const swipeEnd = (x, y) => {
   if (sx === null) return;
-  const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
-  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(page + (dx < 0 ? 1 : -1));
-});
+  const dx = x - sx, dy = y - sy; sx = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.2) go(page + (dx < 0 ? 1 : -1));
+};
+$('book').addEventListener('touchstart', (e) => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
+$('book').addEventListener('touchend', (e) => { const t = e.changedTouches[0]; swipeEnd(t.clientX, t.clientY); }, { passive: true });
+$('book').addEventListener('touchcancel', () => { sx = null; }, { passive: true });
+$('book').addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { sx = e.clientX; sy = e.clientY; } });
+$('book').addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') swipeEnd(e.clientX, e.clientY); });
 $('openCart').addEventListener('click', () => openCart(true));
 $('closeCart').addEventListener('click', () => openCart(false));
 $('scrim').addEventListener('click', () => { openCart(false); if (!$('sheet').hidden) closeSheet(); });
