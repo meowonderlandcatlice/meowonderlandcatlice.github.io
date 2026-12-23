@@ -1,1 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>顏文字神社</title>
+<meta name="claude:search" content="一個古怪搞笑的顏文字抽籤網頁：輸入名字、搖籤筒，抽出今日運勢顏文字、籤詩與宜忌，不服可以翻桌重抽，並一鍵複製結果分享給朋友。另有下哭哭雨、貓咪大軍、全場翻桌等顏文字特效按鈕，淡天空藍與奶油黃配色的神社籤筒風格，類似線上求籤、心理測驗小遊戲。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff6d6,#18222e);--sky:light-dark(#bfe4f8,#2d5675);--sky2:light-dark(#8ccdf0,#3f7aa3);--cream:light-dark(#fff1c2,#4a4126);--card:light-dark(#fffdf4,#22303f);--ink:light-dark(#2c3e50,#fdf3d3);--soft:light-dark(#62778a,#b8c8d6);--line:light-dark(#2c3e50,#fdf3d3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.fun{font-family:Huninn,"Noto Sans TC",sans-serif;font-weight:400}
+h2{font-size:clamp(26px,5vw,38px);line-height:1.1;margin:0 0 6px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+button{font:inherit;cursor:pointer;border:3px solid var(--line);border-radius:14px;min-height:48px;padding:8px 18px;background:var(--card);color:var(--ink);box-shadow:4px 4px 0 var(--line);transition:transform .1s,box-shadow .1s}
+button:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sky2);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
 
+<style>
+header{background:var(--sky);color:var(--ink);position:relative;overflow:hidden;border-bottom:4px solid var(--line)}
+.torii{display:flex;justify-content:center;gap:8px;font-size:15px;padding-top:22px;opacity:.9}
+header h1{font-size:clamp(44px,11vw,92px);line-height:1;margin:6px 0 4px;text-align:center;text-shadow:5px 5px 0 var(--card)}
+header p{text-align:center;margin:0 auto;padding:0 16px 26px;max-width:36em;font-size:17px}
+.drift{position:absolute;white-space:nowrap;font-size:20px;opacity:.28;animation:drift linear infinite;pointer-events:none}
+@keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+</style>
+<header>
+  <div id="drifts" aria-hidden="true"></div>
+  <div class="torii fun" aria-hidden="true">⛩ ┳━┳ノ( ' - 'ノ) ⛩</div>
+  <h1>顏文字神社</h1>
+  <p>搖一下籤筒，看看今天的你是哪一張臉。抽到不喜歡的？本神社允許翻桌。</p>
+</header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:26px;padding:34px 0 40px;align-items:start}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
+.shake-box{background:var(--card);border:4px solid var(--line);border-radius:22px;box-shadow:8px 8px 0 var(--line);padding:22px;text-align:center}
+.tube{position:relative;width:150px;height:210px;margin:22px auto 18px}
+.sticks{position:absolute;left:22px;right:22px;top:-26px;height:60px;display:flex;justify-content:space-around;align-items:flex-end}
+.sticks i{width:9px;background:var(--cream);border:2px solid var(--line);border-radius:3px 3px 0 0;display:block}
+.body{position:absolute;inset:20px 0 0;background:var(--sky);border:4px solid var(--line);border-radius:18px 18px 26px 26px;display:grid;place-items:center;color:var(--ink)}
+.body b{font-family:Huninn,sans-serif;font-weight:400;font-size:44px;writing-mode:vertical-rl;letter-spacing:4px}
+.body small{position:absolute;bottom:12px;font-size:13px}
+.tube.go{animation:shake .12s linear infinite}
+@keyframes shake{0%{transform:rotate(-14deg)}50%{transform:rotate(14deg) translateY(-6px)}100%{transform:rotate(-14deg)}}
+label{display:block;font-weight:700;text-align:left;margin-bottom:6px}
+input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:3px solid var(--line);border-radius:12px;background:light-dark(#fff,#1b2633);color:var(--ink)}
+.hint{font-size:13px;color:var(--soft);text-align:left;margin:6px 0 16px}
+#go{width:100%;background:var(--sky2);color:var(--ink);font-size:20px;font-weight:900}
+</style>
+<main class="wrap">
+<section class="stage">
+  <div class="shake-box">
+    <div class="tube" id="tube" aria-hidden="true">
+      <div class="sticks"><i style="height:44px"></i><i style="height:58px"></i><i style="height:36px"></i><i style="height:52px"></i><i style="height:40px"></i></div>
+      <div class="body"><b>籤</b><small id="tubeFace">(・ω・)</small></div>
+    </div>
+    <label for="who">你的名字（同一天同名字，抽到的籤一樣）</label>
+    <input id="who" maxlength="20" placeholder="例如：貓麗絲" autocomplete="off">
+    <p class="hint">不填也可以，就是純隨機，神明比較隨便。</p>
+    <button id="go">搖籤筒！</button>
+  </div>
+
+<style>
+.result{background:var(--card);border:4px solid var(--line);border-radius:22px;box-shadow:8px 8px 0 var(--line);padding:24px;position:relative;min-height:420px;transform-origin:50% 100%}
+.result.flip{animation:flip .9s ease-in forwards}
+@keyframes flip{30%{transform:rotate(-8deg) translateY(-20px)}100%{transform:rotate(200deg) translate(60%,-40%);opacity:0}}
+.result.land{animation:land .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes land{from{transform:scale(.6) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+.lv{position:absolute;top:-18px;right:18px;background:var(--cream);color:var(--ink);border:3px solid var(--line);border-radius:50%;width:92px;height:92px;display:grid;place-items:center;font-family:Huninn,sans-serif;font-size:24px;transform:rotate(12deg);box-shadow:3px 3px 0 var(--line);text-align:center;line-height:1.05;padding:6px}
+.face{font-size:clamp(30px,6.5vw,54px);line-height:1.2;text-align:center;margin:30px 0 14px;word-break:keep-all;overflow-wrap:anywhere;min-height:1.3em}
+.poem{font-family:Huninn,sans-serif;font-size:21px;text-align:center;margin:0 0 14px;line-height:1.5}
+.say{margin:0 0 16px;color:var(--ink)}
+.yj{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.yj div{border:3px solid var(--line);border-radius:12px;padding:8px 10px;font-size:15px}
+.yj b{display:block;font-size:13px;color:var(--soft)}
+@media(max-width:480px){.yj{grid-template-columns:minmax(0,1fr)}}
+.acts{display:flex;flex-wrap:wrap;gap:12px}
+.acts button{flex:1 1 180px}
+#copy{background:var(--ink);color:var(--card);border-color:var(--line)}
+.flips{font-size:14px;color:var(--soft);margin-top:12px;min-height:1.4em}
+.wait{display:grid;place-items:center;text-align:center;min-height:370px;color:var(--soft)}
+.wait .face{color:var(--ink)}
+</style>
+  <div class="result" id="result" aria-live="polite">
+    <div class="wait">
+      <div>
+        <div class="face">｜д•´)？</div>
+        <p class="poem">籤還在筒子裡睡覺</p>
+        <p>左邊搖一下，神明就會醒來。</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+.band{background:var(--sky);color:var(--ink);padding:40px 0 44px;border-top:4px solid var(--line);border-bottom:4px solid var(--line)}
+.band p.lead{margin:0 0 20px;color:var(--ink)}
+.fx{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.fx button{background:var(--cream);color:var(--ink);border-color:var(--line);box-shadow:4px 4px 0 var(--line);text-align:left;padding:14px 16px}
+.fx button span{display:block;font-size:20px;line-height:1.3;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx button:nth-child(2n){background:var(--card)}
+.fx button:nth-child(3n){background:var(--sky2)}
+</style>
+<section class="band">
+  <div class="wrap">
+    <h2>特效按鈕牆</h2>
+    <p class="lead">心情不用說，按一下就好。適合開會前、截止日前、被已讀不回時。</p>
+    <div class="fx" id="fx"></div>
+  </div>
+</section>
+
+<style>
+footer{background:var(--sky);color:var(--ink);text-align:center;padding:22px 16px;font-size:14px;border-top:4px solid var(--line)}
+footer a{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,calc(100% + 60px));background:var(--ink);color:var(--card);padding:12px 20px;border-radius:14px;border:3px solid var(--sky2);font-weight:700;z-index:50;transition:transform .25s;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{transform:translate(-50%,0)}
+.fly{position:fixed;left:0;top:0;z-index:40;pointer-events:none;white-space:nowrap;font-size:24px;will-change:transform;background:var(--card);color:var(--ink);border:3px solid var(--line);border-radius:14px;padding:2px 10px;box-shadow:3px 3px 0 var(--line)}
+body.quake{animation:quake .08s linear 10}
+@keyframes quake{25%{transform:translate(-8px,4px)}50%{transform:translate(6px,-6px)}75%{transform:translate(-4px,-4px)}}
+body.upside{transition:transform .8s cubic-bezier(.6,-0.3,.4,1.3);transform:rotate(180deg)}
+</style>
+<footer>
+  顏文字取自 <a href="https://facemood.grtimed.com/">FaceMood 顏文字庫</a>｜由 喵境｜貓麗絲 ฅ^•ﻌ•^ฅ 製作｜籤詩純屬搞笑，請勿真的翻桌
+</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const SETS={
+  '翻桌':['(╯°Д°)╯ ┻━┻','(╯‵□′)╯︵┴─┴','(／‵Д′)／~ ╧╧','╯-____-)╯~═╩════╩═','(*≥▽≤)ツ┏━┓','( ╯\' - \')╯ ┻━┻','(╯°O°)╯┻━┻','(╯°▽°)╯ ┻━┻','┳━┳ノ( \' - \'ノ)','┬─┬ ノ( \' - \'ノ)','┳━┳ノ( OωOノ)','(┛`д´)┛'],
+  '貓':['ヽ(=^･ω･^=)丿','( Φ ω Φ )','ヾ(*ΦωΦ)ツ','(=´ᴥ`)','Φ౪Φ','ฅ●ω●ฅ','ฅ^•ﻌ•^ฅ','/ᐠ｡ꞈ｡ᐟ\\','/ᐠ .ᆺ. ᐟ\\ﾉ','≽^•༚• ྀི≼','ദ്ദി^._.^)'],
+  '哭':['(〒︿〒)','｡ﾟヽ(ﾟ´Д`)ﾉﾟ｡','ヾ(;ﾟ;Д;ﾟ;)ﾉﾞ','。･ﾟ･(つд`ﾟ)･ﾟ･','இдஇ','(´;ω;`)','｡ﾟ(ﾟ´ω`ﾟ)ﾟ｡','(╥﹏╥)','( ´•̥̥̥ω•̥̥̥` )','(;´༎ຶД༎ຶ`)','L(　；ω；)┘三└(；ω；　)」','༼ ༎ຶ ෴ ༎ຶ༽'],
+  '生氣':['(ﾟ皿ﾟﾒ)','(#`Д´)ﾉ','(╬ﾟдﾟ)','ヽ(#`Д´)ﾉ','(ಠ益ಠ)','(☄◣ω◢)☄','(ꐦ°᷄д°᷅)','٩(◦`꒳´◦)۶','(╯•̀ὤ•́)╯','(ノ▼Д▼)ノ','(`へ´≠)','(｡ì _ í｡)'],
+  '開心':['(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧','ヽ(✿ﾟ▽ﾟ)ノ','(✪ω✪)','٩(๑•̀ω•́๑)۶','(((o(*ﾟ▽ﾟ*)o)))','｡:.ﾟヽ(*´∀`)ﾉﾟ.:｡','(๑˃ᴗ˂)ﻭ','(*´꒳`*)b','d(`･∀･)b','＼(●´ϖ`●)／','(」・ω・)」うー！(／・ω・)／にゃー！'],
+  '怪怪的':['(⊙ཀ⊙)','(ΩДΩ)','\\(@-@)/','(´◉‿◉｀)','(◔⊖◔)つ','ε ◕ ｴ ◕ 3','(◕ H ◕)','δ△δ','( ～\'ω\')～','─=≡Σ((( つ•̀ω•́)=c＜一ω<))','ᕦ(ò_óˇ)ᕤ','｜д•´)？']
+};
+
+/* 籤：w 是出現權重 */
+const LOTS=[
+ {lv:'大吉',w:7,face:'(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧',poem:'天降好心情，地撿零錢無',say:'今天走路會撿到好心情，但撿不到錢。好運集中在小事：飲料半糖剛剛好、公車一到就上車。',yi:'大聲說早安',ji:'打開銀行 App',lucky:'還有 80% 電的手機'},
+ {lv:'中吉',w:9,face:'(๑˃ᴗ˂)ﻭ',poem:'做事七分飽，剩下三分躺',say:'今天狀態不錯，可以完成一件拖很久的事。完成之後請立刻獎勵自己，神明說的。',yi:'先做最討厭的那件事',ji:'說「我五分鐘後就開始」',lucky:'便利商店的布丁'},
+ {lv:'翻桌吉',w:8,face:'(╯°Д°)╯ ┻━┻',poem:'怒氣化成桌，翻完要扶好',say:'今天適合把不爽講出來，講完記得把桌子扶好：┬─┬ ノ( \' - \'ノ)。翻桌是態度，扶桌是修養。',yi:'說出真心話',ji:'翻真的桌子',lucky:'一張很穩的桌子'},
+ {lv:'貓吉',w:8,face:'ฅ^•ﻌ•^ฅ',poem:'有貓坐鍵盤，進度歸零也甘願',say:'今天會被可愛的東西拖延進度。這是命，不是你的錯，請安心耍廢五分鐘（或五十分鐘）。',yi:'看貓咪影片',ji:'對貓說「走開」',lucky:'紙箱'},
+ {lv:'小吉',w:10,face:'(*´꒳`*)b',poem:'小確幸排隊，一個一個來',say:'沒有大事發生，就是最好的事。今天適合把房間整理一個角落就好，不用全部。',yi:'喝一杯水',ji:'一次排十件待辦',lucky:'剛洗好的襪子'},
+ {lv:'末吉',w:10,face:'(・ω・)',poem:'平凡也是福，無人約開會',say:'今天平平無奇，但至少沒人找你開會。好好珍惜這份無聊。',yi:'早點睡',ji:'滑手機到兩點',lucky:'舒服的枕頭'},
+ {lv:'怒吉',w:7,face:'(ಠ益ಠ)',poem:'戰力破表時，倒垃圾最宜',say:'今天的你殺氣很重，適合拿去倒垃圾、刷馬桶、清信箱，不適合回訊息。',yi:'大掃除',ji:'回老闆訊息',lucky:'超大垃圾袋'},
+ {lv:'吃吉',w:8,face:'(｡◕﹃◕｡)',poem:'守護神降臨，名字叫宵夜',say:'今天的你被食物之神選中。減肥計畫請明天再開始，反正你本來也是這樣想的。',yi:'吃炸物',ji:'量體重',lucky:'鹹酥雞的九層塔'},
+ {lv:'呆吉',w:7,face:'(⊙ཀ⊙)',poem:'腦袋維修中，請稍後再撥',say:'今天腦袋會當機幾次，忘記帶鑰匙、叫錯名字都很正常。重開機的方法是喝一杯含糖飲料。',yi:'寫備忘錄',ji:'做重大決定',lucky:'便利貼'},
+ {lv:'驚吉',w:7,face:'(((ﾟДﾟ;)))',poem:'驚喜與驚嚇，一線之隔啦',say:'今天會發生一件意料之外的事。是驚喜還是驚嚇，取決於你有沒有先吃飯。',yi:'先吃飽',ji:'空腹開信件',lucky:'一顆糖果'},
+ {lv:'社恐吉',w:7,face:'｜д•´)？',poem:'躲在牆後面，世界真好看',say:'今天適合從牆後偷看世界。不想講話就用顏文字回覆，這是本神社認證的社交方式。',yi:'用顏文字回訊息',ji:'接陌生電話',lucky:'耳機'},
+ {lv:'健身吉',w:6,face:'ᕦ(ò_óˇ)ᕤ',poem:'肌肉在呼喚，沙發在挽留',say:'今天身體有力量！建議做三下深蹲，然後就可以休息了，三下也是運動。',yi:'走樓梯',ji:'躺著想運動',lucky:'一雙好穿的鞋'},
+ {lv:'撒嬌吉',w:6,face:'( *ˊᵕˋ)σ ﾎﾟﾁ',poem:'戳戳好朋友，友情來充電',say:'今天的友情電量偏低，請立刻把這張籤傳給一個朋友，戳他一下。',yi:'傳訊息給老朋友',ji:'已讀不回',lucky:'一張貼圖'},
+ {lv:'凶',w:4,face:'(〒︿〒)',poem:'眼淚是排水，排完心就輕',say:'今天可能有點不順，但眼淚是靈魂在排水，排完就輕了。哭完記得補充水分。',yi:'大哭一場',ji:'假裝沒事',lucky:'一包衛生紙'},
+ {lv:'大凶',w:2,face:'◢▆▅▄▃崩╰(〒皿〒)╯潰▃▄▅▇◣',poem:'跌到谷底了，只能往上爬',say:'恭喜！你抽到最稀有的一支籤，機率只有 2%。運氣已經跌到最底，接下來每一天都只會更好。這不是安慰，是數學。',yi:'截圖炫耀',ji:'再抽一次（會更慘嗎？試試看）',lucky:'今天的你本人'}
+];
+const FLIP_FACES=['(╯°Д°)╯ ┻━┻','(╯‵□′)╯︵┴─┴','(／‵Д′)／~ ╧╧','╯-____-)╯~═╩════╩═','(╯ŏ益ŏ)╯︵(ヽo□o)ヽ'];
+
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const total=LOTS.reduce((a,l)=>a+l.w,0);
+const pick=n=>{let r=n%total;for(const l of LOTS){if(r<l.w)return l;r-=l.w}return LOTS[0]};
+
+let st={name:'',flips:0,idx:-1,seed:0};
+const toast=$('toast');let tt;
+function say(msg){toast.textContent=msg;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),2000)}
+async function copy(text,msg){try{await navigator.clipboard.writeText(text);say(msg)}catch(e){say('複製失敗，請長按文字手動複製 (´;ω;`)')}}
+
+function draw(anim){
+  const r=$('result');
+  if(st.idx<0)return;
+  const l=LOTS[st.idx];
+  const angry=st.flips>0?`今日已翻桌 ${st.flips} 次 ${esc(FLIP_FACES[Math.min(st.flips-1,FLIP_FACES.length-1)])}`:'';
+  r.innerHTML=`<div class="lv">${esc(l.lv)}</div>
+   <div class="face">${esc(l.face)}</div>
+   <p class="poem">「${esc(l.poem)}」</p>
+   <p class="say">${st.name?`<b>${esc(st.name)}</b>，`:''}${esc(l.say)}</p>
+   <div class="yj"><div><b>宜</b>${esc(l.yi)}</div><div><b>忌</b>${esc(l.ji)}</div><div><b>幸運物</b>${esc(l.lucky)}</div></div>
+   <div class="acts"><button id="copy">複製結果，傳給朋友</button><button id="flip">不服！翻桌重抽</button></div>
+   <div class="flips">${angry}</div>`;
+  r.classList.remove('flip');
+  if(anim&&!calm){r.classList.remove('land');void r.offsetWidth;r.classList.add('land')}
+  $('copy').onclick=()=>{
+    const t=`⛩ 我在【顏文字神社】抽到「${l.lv}」\n${l.face}\n「${l.poem}」\n宜：${l.yi}｜忌：${l.ji}\n幸運物：${l.lucky}${st.flips?`\n（不服翻桌 ${st.flips} 次才抽到這支 ${FLIP_FACES[0]}）`:''}\n你今天是哪一張臉？快去抽一支 ฅ^•ﻌ•^ฅ`;
+    copy(t,'已複製！貼到 LINE / IG / Threads 吧 ( *ˊᵕˋ)σ');
+  };
+  $('flip').onclick=flip;
+  window.claude?.hot?.snapshot?.(()=>st);
+}
+
+function roll(after){
+  const tube=$('tube'),face=$('tubeFace'),r=$('result');
+  const pool=Object.values(SETS).flat();
+  tube.classList.add('go');$('go').disabled=true;
+  r.innerHTML='<div class="wait"><div><div class="face" id="spin"></div><p class="poem">神明正在挑籤…</p></div></div>';
+  let n=0;const steps=calm?1:16;
+  const tick=()=>{
+    const f=pool[Math.floor(Math.random()*pool.length)];
+    face.textContent=f;const s=$('spin');if(s)s.textContent=f;
+    if(++n<steps)setTimeout(tick,50+n*12);else{tube.classList.remove('go');$('go').disabled=false;face.textContent='(・ω・)';after()}
+  };tick();
+}
+
+function decide(){
+  st.name=$('who').value.trim();
+  st.seed=st.name?hash(st.name+'|'+today()+'|'+st.flips):Math.floor(Math.random()*1e9);
+  st.idx=LOTS.indexOf(pick(st.seed));
+}
+$('go').onclick=()=>{st.flips=0;decide();roll(()=>draw(true))};
+
+function flip(){
+  const r=$('result');
+  if(calm){st.flips++;decide();draw(false);say(FLIP_FACES[0]+' 翻桌重抽！');return}
+  r.classList.add('flip');
+  say(FLIP_FACES[Math.min(st.flips,FLIP_FACES.length-1)]+' 翻桌！');
+  setTimeout(()=>{st.flips++;decide();roll(()=>draw(true))},850);
+}
+
+/* 頁首飄浮顏文字 */
+const drifts=$('drifts');
+if(!calm){
+  const pool=[...SETS['貓'],...SETS['開心'],...SETS['怪怪的']];
+  drifts.innerHTML=Array.from({length:9},(_,i)=>`<span class="drift" style="top:${8+i*10}%;animation-duration:${18+i*4}s;animation-delay:-${i*5}s">${esc(pool[(i*7)%pool.length])}</span>`).join('');
+}
+
+/* 特效 */
+function fly(list,count,mode){
+  if(calm)return;
+  const W=innerWidth,H=innerHeight;
+  for(let i=0;i<count;i++){
+    const el=document.createElement('div');el.className='fly';
+    el.textContent=list[Math.floor(Math.random()*list.length)];
+    el.style.fontSize=(20+Math.random()*26)+'px';
+    document.body.appendChild(el);
+    let from,to,dur=1800+Math.random()*1800,delay=Math.random()*900;
+    if(mode==='rain'){const x=Math.random()*W;from=`translate(${x}px,-60px)`;to=`translate(${x+(Math.random()*80-40)}px,${H+60}px) rotate(${Math.random()*60-30}deg)`}
+    else if(mode==='run'){const y=Math.random()*(H-60);from=`translate(-260px,${y}px)`;to=`translate(${W+40}px,${y+Math.random()*60-30}px)`;dur=1500+Math.random()*1500}
+    else{const a=Math.random()*Math.PI*2,d=120+Math.random()*Math.max(W,H)/2;from=`translate(${W/2-40}px,${H/2}px) scale(.3)`;to=`translate(${W/2-40+Math.cos(a)*d}px,${H/2+Math.sin(a)*d}px) scale(1.2)`;dur=1300+Math.random()*900}
+    el.animate([{transform:from,opacity:1},{transform:to,opacity:mode==='burst'?0:1}],{duration:dur,delay,easing:mode==='rain'?'ease-in':'ease-out',fill:'both'}).onfinish=()=>el.remove();
+  }
+}
+const FX=[
+ {face:'｡ﾟヽ(ﾟ´Д`)ﾉﾟ｡',name:'下哭哭雨',go:()=>{fly(SETS['哭'],40,'rain');say('今天的眼淚，由本神社代哭 (〒︿〒)')}},
+ {face:'ฅ^•ﻌ•^ฅ',name:'貓咪大軍入侵',go:()=>{fly(SETS['貓'],30,'run');say('貓咪路過，進度歸零 ヽ(=^･ω･^=)丿')}},
+ {face:'(╯°Д°)╯ ┻━┻',name:'全場翻桌',go:()=>{
+   if(calm){say('(╯°Д°)╯ ┻━┻ 想像整個網頁被翻過來了');return}
+   document.body.classList.add('upside');say('(╯°Д°)╯ ┻━┻ ！！！');
+   setTimeout(()=>{document.body.classList.remove('upside');setTimeout(()=>say("┬─┬ ノ( ' - 'ノ) 桌子扶好了"),800)},1700)}},
+ {face:'(ಠ益ಠ)',name:'暴怒震動',go:()=>{if(!calm){document.body.classList.remove('quake');void document.body.offsetWidth;document.body.classList.add('quake')}fly(SETS['生氣'],18,'burst');say('(╬ﾟдﾟ) 冷靜，深呼吸')}},
+ {face:'(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧',name:'開心煙火',go:()=>{fly(SETS['開心'],34,'burst');say('ヽ(✿ﾟ▽ﾟ)ノ 恭喜！雖然不知道恭喜什麼')}},
+ {face:'(⊙ཀ⊙)',name:'腦袋當機',go:()=>{fly(SETS['怪怪的'],30,'rain');say('(⊙ཀ⊙) 系統錯誤：找不到動力.exe')}}
+];
+$('fx').innerHTML=FX.map((f,i)=>`<button data-i="${i}"><span>${esc(f.face)}</span>${esc(f.name)}</button>`).join('');
+$('fx').onclick=e=>{const b=e.target.closest('button');if(b)FX[b.dataset.i].go()};
+
+/* 更新版本時保留結果 */
+const start=d=>{if(d&&typeof d.idx==='number'&&d.idx>=0&&d.idx<LOTS.length){st={...st,...d};$('who').value=st.name||'';draw(false)}};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
